@@ -12,10 +12,17 @@ bool PacketCache::contains(const Packet& packet) const {
         size_t idx = (_head + PACKET_CACHE_SIZE - 1 - i) % PACKET_CACHE_SIZE; // parcours à rebours
         const PacketCacheEntry& entry = _entries[idx];
 
-        if (entry.source_address == packet._source_adress &&
-            entry.destination_address == packet._destination_adress &&
-            entry.packet_number == packet._packet_number) {
+        if (entry.has_destination == packet._has_destination){
+            if (entry.source_address == packet._source_adress &&
+                entry.destination_address == packet._destination_adress &&
+                entry.packet_number == packet._packet_number) {
             return true;
+            }
+        } else {
+            if (entry.source_address == packet._source_adress &&
+                entry.packet_number == packet._packet_number) {
+            return true;
+            }
         }
     }
 
@@ -27,6 +34,7 @@ void PacketCache::add(const Packet& packet) {
         return;
     }
 
+    // TESTER LA CONDITION DE HAS_DESTINATION
     _entries[_head].source_address = packet._source_adress;
     _entries[_head].destination_address = packet._destination_adress;
     _entries[_head].packet_number  = packet._packet_number;

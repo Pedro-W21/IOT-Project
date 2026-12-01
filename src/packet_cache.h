@@ -8,7 +8,7 @@ struct PacketCacheEntry {
     AddressSize source_address;
     AddressSize destination_address;
     uint16_t packet_number;
-    bool empty_destination;
+    bool has_destination;
 };
 
 class PacketCache {
