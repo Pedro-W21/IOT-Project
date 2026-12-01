@@ -214,7 +214,16 @@ void Packet::add_to_path(AddressSize node_addr) {
         }
         _phy_packet[header_size] = node_addr;
         _path_length += 1;
+        if (_direct_path) {
+            _phy_packet[0] &= 0b11000000;
+            _phy_packet[0] |= _path_length;
+        }
+        else {
+            _phy_packet[2] &= 0b10000011;
+            _phy_packet[2] |= _path_length << 2;
+        }
         header_size += 1;
+        total_size += 1;
     }
 }
 
@@ -230,7 +239,16 @@ uint8_t Packet::dequeue_path() {
             _phy_packet[new_phy_idx] = _phy_packet[old_phy_idx];
         }
         _path_length -= 1;
+        if (_direct_path) {
+            _phy_packet[0] &= 0b11000000;
+            _phy_packet[0] |= _path_length;
+        }
+        else {
+            _phy_packet[2] &= 0b10000011;
+            _phy_packet[2] |= _path_length << 2;
+        }
         header_size -= 1;
+        total_size -= 1;
         return dequeued;
     }
     else {
