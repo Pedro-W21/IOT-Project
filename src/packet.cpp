@@ -141,6 +141,11 @@ Packet::Packet(uint8_t packet_size, uint8_t *phy_packet) {
     }
 }
 
+static Packet discovery_packet(AddressSize source_address, uint16_t packet_number, uint8_t hop_limit) {
+    Packet pkt = Packet(source_address, packet_number, false, 0, nullptr, false, 0, nullptr, false, 0, hop_limit);
+    return pkt;
+}
+
 bool Packet::equal_to(Packet other) {
     bool identical_phy = true;
     for (int i = 0; i<this->total_size; i++) {
@@ -171,3 +176,82 @@ uint8_t Packet::get_in_payload(uint8_t idx) {
         return 0;
     }
 } 
+
+uint8_t Packet::get_hop_limit() {
+    return _hop_limit;
+}
+
+uint16_t Packet::get_packet_number_with_ack() {
+    return _packet_number + (((uint16_t) _is_ack) << 15);
+}
+
+void Packet::update_hop_limit() {
+    if (_hop_limit != 0) {
+        _hop_limit -= 1;
+        if (!_direct_path) {
+            this->_phy_packet[0] &= 0b00111111;
+            this->_phy_packet[0] |= _hop_limit;
+        }
+    }
+}
+
+uint8_t Packet::max_path_length() {
+    uint8_t absolute_max = 255 - (header_size + _payload_size);
+    if (absolute_max >= 32) {
+        return 32;
+    }
+    else {
+        return absolute_max;
+    }
+}
+
+void Packet::add_to_path(AddressSize node_addr) {
+    if (max_path_length() > 0) {
+        for (uint8_t i = 0; i<_payload_size; i++) {
+            uint8_t new_phy_idx = header_size + (_payload_size - i);
+            uint8_t old_phy_idx = header_size + (_payload_size - i - 1);
+            _phy_packet[new_phy_idx] = _phy_packet[old_phy_idx];
+        }
+        _phy_packet[header_size] = node_addr;
+        _path_length += 1;
+        if (_direct_path) {
+            _phy_packet[0] &= 0b11000000;
+            _phy_packet[0] |= _path_length;
+        }
+        else {
+            _phy_packet[2] &= 0b10000011;
+            _phy_packet[2] |= _path_length << 2;
+        }
+        header_size += 1;
+        total_size += 1;
+    }
+}
+
+
+uint8_t Packet::dequeue_path() {
+    if (_path_length > 0) {
+        uint8_t path_start = header_size - _path_length;
+        uint8_t dequeued = _phy_packet[path_start];
+        uint8_t full_size = _path_length+_payload_size;
+        for (uint8_t i = 0; i<(_path_length+_payload_size); i++) {
+            uint8_t old_phy_idx = path_start + (full_size - i);
+            uint8_t new_phy_idx = path_start + (full_size - i - 1);
+            _phy_packet[new_phy_idx] = _phy_packet[old_phy_idx];
+        }
+        _path_length -= 1;
+        if (_direct_path) {
+            _phy_packet[0] &= 0b11000000;
+            _phy_packet[0] |= _path_length;
+        }
+        else {
+            _phy_packet[2] &= 0b10000011;
+            _phy_packet[2] |= _path_length << 2;
+        }
+        header_size -= 1;
+        total_size -= 1;
+        return dequeued;
+    }
+    else {
+        return 0;
+    }
+}
