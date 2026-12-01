@@ -42,6 +42,7 @@ Packet::Packet(
         if (has_destination) {
             if (hop_limit < 64) {
                 _phy_packet[5] = destination;
+                _destination_adress = destination;
                 _has_destination = true;
                 dynamic_byte |= 0b01000000;
                 dynamic_byte |= hop_limit;
@@ -51,6 +52,7 @@ Packet::Packet(
                 for (int i = 0; i<path_length; i++) {
                     _phy_packet[i + header_size] = path[i];
                 }
+                header_size += path_length;
             }
             else {
                 bad_packet = true;
@@ -63,18 +65,19 @@ Packet::Packet(
                 _phy_packet[i + header_size] = path[i];
             }
             _has_destination = false;
+            header_size += path_length;
         }
     }
     _phy_packet[0] = dynamic_byte;
     _source_adress = source_address;
     _phy_packet[1] = source_address;
     _packet_number = packet_number;
-    uint16_t packet_number_bits = _packet_number;
+    uint16_t packet_number_bits = 0;
     _is_ack = is_ack;
-    packet_number_bits = (packet_number_bits & (((uint16_t) is_ack) << 15));
+    packet_number_bits = (packet_number_bits | (((uint16_t) is_ack) << 15));
     if (!_direct_path) {
-        packet_number_bits = (packet_number_bits & 0b1000001111111111);
-        packet_number_bits = (packet_number_bits & (((uint16_t) _path_length) << 10));
+        packet_number_bits = packet_number_bits | (packet_number & 0b0000001111111111);
+        packet_number_bits = (packet_number_bits | (((uint16_t) _path_length) << 10));
     }
     _phy_packet[2] = (uint8_t) (packet_number_bits >> 8);
     _phy_packet[3] = (uint8_t) packet_number_bits;
@@ -105,13 +108,13 @@ Packet::Packet(uint8_t packet_size, uint8_t *phy_packet) {
             _has_destination = true;
             _destination_adress = phy_packet[5];
             header_size = 6;
-            if (packet_size > 6) {
-                _direct_path = true;
+            _direct_path = (bool) ((dynamic_byte >> 7) & 1);
+            if (_direct_path) {
                 _path_length = (dynamic_byte & 0b00111111);
                 header_size = 6 + _path_length;
             }
             else {
-                _hop_limit = (dynamic_byte & 0b01111111);
+                _hop_limit = (dynamic_byte & 0b00111111);
             }
         }
         else {
