@@ -7,6 +7,7 @@ class Packet {
         Packet(
             AddressSize source_address,
             uint16_t packet_number,
+            bool is_ack,
             uint8_t payload_size,
             uint8_t *payload,
             bool direct_path,
@@ -29,6 +30,7 @@ class Packet {
         uint8_t _payload_size;
         AddressSize _source_adress;
         uint16_t _packet_number;
+        bool _is_ack;
 
         uint8_t header_size;
         uint8_t total_size;

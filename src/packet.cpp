@@ -3,6 +3,7 @@
 Packet::Packet(
     AddressSize source_address,
     uint16_t packet_number,
+    bool is_ack,
     uint8_t payload_size,
     uint8_t *payload,
     bool direct_path,
@@ -44,9 +45,12 @@ Packet::Packet(
                 _has_destination = true;
                 dynamic_byte |= 0b01000000;
                 dynamic_byte |= hop_limit;
-                _path_length = 0;
+                _path_length = path_length;
                 _hop_limit = hop_limit;
                 header_size += 1;
+                for (int i = 0; i<path_length; i++) {
+                    _phy_packet[i + header_size] = path[i];
+                }
             }
             else {
                 bad_packet = true;
@@ -61,8 +65,15 @@ Packet::Packet(
     _source_adress = source_address;
     _phy_packet[1] = source_address;
     _packet_number = packet_number;
-    _phy_packet[2] = (uint8_t) (packet_number >> 8);
-    _phy_packet[3] = (uint8_t) packet_number;
+    uint16_t packet_number_bits = _packet_number;
+    _is_ack = is_ack;
+    packet_number_bits = (packet_number_bits & (((uint16_t) is_ack) << 15));
+    if (!_direct_path) {
+        packet_number_bits = (packet_number_bits & 0b1000001111111111);
+        packet_number_bits = (packet_number_bits & (((uint16_t) _path_length) << 10));
+    }
+    _phy_packet[2] = (uint8_t) (packet_number_bits >> 8);
+    _phy_packet[3] = (uint8_t) packet_number_bits;
     if (payload_size <= 255 - header_size) {
         _payload_size = payload_size;
         _phy_packet[4] = payload_size;
@@ -85,7 +96,6 @@ Packet::Packet(uint8_t packet_size, uint8_t *phy_packet) {
     if (packet_size >= 5) {
         dynamic_byte = phy_packet[0];
         _source_adress = phy_packet[1];
-        _packet_number = (((uint16_t) phy_packet[2]) << 8) + ((uint16_t) phy_packet[3]);
         _payload_size = phy_packet[4];
         if (packet_size >= 6) {
             _has_destination = true;
@@ -102,6 +112,17 @@ Packet::Packet(uint8_t packet_size, uint8_t *phy_packet) {
         }
         else {
             _has_destination = false;
+        }
+
+        uint16_t packet_number_bits = (((uint16_t) phy_packet[2]) << 8) + ((uint16_t) phy_packet[3]);
+        _is_ack = (bool) ((packet_number_bits & 0b1000000000000000) >> 15);
+        if (!_direct_path) {
+            _packet_number = packet_number_bits & 0b0000001111111111;
+            _path_length = (uint8_t) ((packet_number_bits & 0b0111110000000000) >> 10);
+            header_size = header_size + _path_length;
+        }
+        else {
+            _packet_number = packet_number_bits & 0b0111111111111111;
         }
         for (int i = 0; i<packet_size; i++) {
             _phy_packet[i] = phy_packet[i];
