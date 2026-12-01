@@ -58,6 +58,10 @@ Packet::Packet(
             
         }
         else {
+            _path_length = path_length;
+            for (int i = 0; i<path_length; i++) {
+                _phy_packet[i + header_size] = path[i];
+            }
             _has_destination = false;
         }
     }
