@@ -227,6 +227,15 @@ void Packet::add_to_path(AddressSize node_addr) {
     }
 }
 
+uint8_t Packet::get_in_path(uint8_t idx) {
+    if (_path_length > 0) {
+        return _phy_packet[header_size - _path_length + idx];
+    }
+    else {
+        return 0;
+    }
+}
+
 
 uint8_t Packet::dequeue_path() {
     if (_path_length > 0) {

@@ -7,6 +7,19 @@ struct RouteCacheEntry {
     bool purged;
 };
 
+RouteCacheEntry entry_from_packet(Packet packet) {
+    RouteCacheEntry entry = RouteCacheEntry {
+        packet._source_adress,
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+        packet._path_length,
+        false,
+    };
+    for (uint8_t i = 0; i<packet._path_length; i++) {
+        entry.full_route[i] = packet.get_in_path(i);
+    }
+    return entry;
+}
+
 const static uint8_t ROUTE_CACHE_SIZE = 20;
 
 class RouteCache {
