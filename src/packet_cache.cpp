@@ -34,10 +34,14 @@ void PacketCache::add(const Packet& packet) {
         return;
     }
 
-    // TESTER LA CONDITION DE HAS_DESTINATION
-    _entries[_head].source_address = packet._source_adress;
-    _entries[_head].destination_address = packet._destination_adress;
-    _entries[_head].packet_number  = packet._packet_number;
+    if (_entries[_head].has_destination == packet._has_destination) {
+        _entries[_head].source_address = packet._source_adress;
+        _entries[_head].destination_address = packet._destination_adress;
+        _entries[_head].packet_number  = packet._packet_number;
+    } else {
+        _entries[_head].source_address = packet._source_adress;
+        _entries[_head].packet_number  = packet._packet_number;
+    }
 
     _head = (_head + 1) % PACKET_CACHE_SIZE;
     if (_count < PACKET_CACHE_SIZE) {
