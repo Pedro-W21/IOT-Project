@@ -55,6 +55,7 @@ class Packet {
         void add_to_path(AddressSize node_addr);
         uint8_t dequeue_path();
         uint8_t max_path_length();
+        uint8_t get_in_path(uint8_t idx);
         void update_hop_limit();
 
         uint8_t _phy_packet[255];
